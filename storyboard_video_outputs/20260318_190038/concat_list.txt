@@ -1,0 +1,2 @@
+file '/Users/wangying/PycharmProjects/videoAgent/storyboard_video_outputs/20260318_190038/segment_001.mp4'
+file '/Users/wangying/PycharmProjects/videoAgent/storyboard_video_outputs/20260318_190038/segment_002.mp4'
