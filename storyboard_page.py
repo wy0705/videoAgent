@@ -897,6 +897,15 @@ def main() -> None:
                 st.error(str(exc))
                 st.stop()
 
+        # 清理旧分镜编辑相关状态，避免新分镜复用旧镜头的输入缓存。
+        for k in list(st.session_state.keys()):
+            if (
+                k.startswith("edit_")
+                or k.startswith("video_prompt_edit_")
+                or k.startswith("video_prompt_sync_source_")
+            ):
+                del st.session_state[k]
+
         st.success("生成成功 ✅")
         st.session_state["storyboard_parsed"] = parsed
         st.session_state["storyboard_shots"] = normalize_shots(parsed)
@@ -1165,8 +1174,6 @@ def main() -> None:
                         st.error("请先填写文生图模型ID")
                     elif not shot["t2i_prompt"]:
                         st.error("该镜头缺少“文生图提示词”")
-                    elif use_reference_image and (missing_character_refs or missing_scene_refs):
-                        st.error("请先补齐所有分镜涉及的人物/场景参考图。")
                     else:
                         with st.spinner(f"正在生成镜头 {shot['shot_no']} 首张图片..."):
                             try:
@@ -1216,6 +1223,24 @@ def main() -> None:
                 elif image_info.get("error"):
                     st.warning(str(image_info.get("error", "")))
 
+                default_video_prompt = build_video_prompt(shot)
+                prompt_widget_key = f"video_prompt_edit_{idx_key}"
+                sync_source_key = f"video_prompt_sync_source_{idx_key}"
+                current_edit_source = str(shot.get("t2v_prompt", "")).strip()
+                if (
+                    prompt_widget_key not in st.session_state
+                    or st.session_state.get(sync_source_key) != current_edit_source
+                ):
+                    st.session_state[prompt_widget_key] = default_video_prompt
+                    st.session_state[sync_source_key] = current_edit_source
+                edited_video_prompt = st.text_area(
+                    f"镜头 {shot['shot_no']} 视频提示词（可修改后重生成）",
+                    key=prompt_widget_key,
+                    height=120,
+                ).strip()
+                if edited_video_prompt != str(shot.get("t2v_prompt", "")).strip():
+                    shot["t2v_prompt"] = edited_video_prompt
+
                 if st.button(f"手动生成该镜头视频 #{shot['shot_no']}", key=f"gen_video_{idx_key}"):
                     if not api_key.strip():
                         st.error("请先填写 ARK API Key")
@@ -1223,13 +1248,14 @@ def main() -> None:
                         st.error("请先填写图生视频模型ID")
                     elif not image_url:
                         st.error("请先生成该镜头首张图片（用于图生视频）")
+                    elif not edited_video_prompt:
+                        st.error("请先填写该镜头的视频提示词")
                     else:
                         with st.spinner(f"正在生成镜头 {shot['shot_no']} 视频..."):
                             try:
-                                base_video_prompt = build_video_prompt(shot)
                                 shot_duration = normalized_shot_duration
                                 video_prompt = compose_video_prompt_with_params(
-                                    base_prompt=base_video_prompt,
+                                    base_prompt=edited_video_prompt,
                                     ratio=video_ratio,
                                     fps=video_fps,
                                     duration_seconds=shot_duration,
