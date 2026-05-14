@@ -335,7 +335,9 @@ def merge_videos_with_ffmpeg(segment_urls: list[str]) -> Path:
     if not ffmpeg:
         raise RuntimeError("未检测到 ffmpeg，无法自动合并视频。请先安装 ffmpeg。")
 
-    output_dir = Path("storyboard_video_outputs") / datetime.now().strftime("%Y%m%d_%H%M%S")
+    output_dir = Path("data/outputs/storyboard_video_outputs") / datetime.now().strftime(
+        "%Y%m%d_%H%M%S"
+    )
     output_dir.mkdir(parents=True, exist_ok=True)
 
     local_files: list[Path] = []

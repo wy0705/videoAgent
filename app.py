@@ -13,7 +13,7 @@ import streamlit as st
 
 DEFAULT_BASE_URL = "https://ark.cn-beijing.volces.com/api/v3"
 CREATE_TASK_PATH = "/contents/generations/tasks"
-HISTORY_FILE = Path("video_history.json")
+HISTORY_FILE = Path("data/history/video_history.json")
 DEFAULT_API_KEY = "YOUR_VOLCENGINE_ACCESS_KEY"
 DEFAULT_MODEL = "doubao-seedance-1-5-pro-251215"
 DEFAULT_IMAGE_URL = "https://ark-project.tos-cn-beijing.volces.com/doc_image/seepro_i2v.png"
@@ -272,6 +272,7 @@ def load_history() -> list[dict[str, Any]]:
 
 
 def save_history(records: list[dict[str, Any]]) -> None:
+    HISTORY_FILE.parent.mkdir(parents=True, exist_ok=True)
     HISTORY_FILE.write_text(
         json.dumps(records, ensure_ascii=False, indent=2),
         encoding="utf-8",
